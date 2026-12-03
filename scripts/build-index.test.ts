@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { checkManifest } from './build-index';
+import { checkManifest, freshness, VALID_DAYS } from './build-index';
 
 describe('plugins in this registry', () => {
   const dir = join(import.meta.dir, '..', 'plugins');
@@ -19,4 +19,11 @@ describe('plugins in this registry', () => {
     expect(checkManifest({ ...base, entry: '../x.js' }, 'com.example.x')).not.toEqual([]);
     expect(checkManifest(base, 'other-folder')).not.toEqual([]);
   });
+});
+
+test('the index grows with every build and expires after 180 days', () => {
+  const first = freshness(1_800_000_000_500);
+  expect(first).toEqual({ sequence: 1_800_000_000, expires: 1_800_000_000 + VALID_DAYS * 86400 });
+  expect(freshness(1_800_000_001_000).sequence).toBeGreaterThan(first.sequence);
+  expect(VALID_DAYS).toBe(180);
 });

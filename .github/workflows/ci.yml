@@ -15,5 +15,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun test
+      - name: publish checks (throwaway keys)
+        run: |
+          docker run --rm -v "$PWD/scripts:/s:ro" \
+            alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f \
+            sh -euc "apk add -q bash coreutils jq minisign openssl; bash /s/verify-registry.test.sh"
       # Builds the archives and the (unsigned) index to catch broken plugins.
       - run: bun scripts/build-index.ts

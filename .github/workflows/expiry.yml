@@ -1,0 +1,25 @@
+# Fails once the published index has fewer than 30 days left (Oxitune refuses
+# an expired one). Renew: README.md, "Publishing".
+name: Expiry
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: published index is valid for 30 more days
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          expires=$(curl -fsS "https://${OWNER,,}.github.io/${REPO}/index.json" | jq -e .expires)
+          left=$(( expires - $(date +%s) ))
+          echo "$((left / 86400)) days left"
+          [ "$left" -gt $((30 * 86400)) ]
