@@ -1,0 +1,65 @@
+# Puts a signed release on GitHub Pages, only if both signatures, every
+# archive, the sequence and the expiry check out. Run by publishing the draft
+# that release.yml made, or by hand with its tag.
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release to publish'
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: download the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release download "$TAG" --dir dist
+      - name: sequence now published
+        id: published
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        # Anything but an index or "there is none" stops the publish.
+        run: |
+          set -euo pipefail
+          status=$(curl -sS -o published.json -w '%{http_code}' "https://${OWNER,,}.github.io/${REPO}/index.json")
+          case "$status" in
+            200) sequence=$(jq -e '.sequence // 0' published.json) ;;
+            404) sequence=0 ;;
+            *) echo "::error::can't read the published index (HTTP $status)"; exit 1 ;;
+          esac
+          echo "sequence=$sequence" >> "$GITHUB_OUTPUT"
+      - name: verify
+        env:
+          SEQUENCE: ${{ steps.published.outputs.sequence }}
+        # OpenSSL 3.5+ has SLH-DSA; the runner's doesn't.
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -e SEQUENCE \
+            alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f sh -euc 'apk add -q bash coreutils jq minisign openssl
+              bash /src/scripts/verify-registry.sh /src/dist /src/minisign.pub /src/registry.pub "$SEQUENCE"'
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

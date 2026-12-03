@@ -4,10 +4,14 @@
  *   dist/<id>-<version>.tar.gz   one archive per plugin in plugins/<id>/
  *   dist/index.json              id, version, apiVersion, permissions, url, sha256
  *
- * Signing (dist/index.json.minisig) is a separate step with the registry's
- * minisign key, done by CI (.github/workflows/release.yml). Oxitune refuses an
- * index whose signature doesn't check out with the key the user added, and
- * any archive whose SHA-256 differs from the signed index.
+ *   `sequence` and `expires` in it let Oxitune refuse an older or stale index.
+ *
+ * Signing is two separate steps: CI signs with the registry's minisign key
+ * (.github/workflows/release.yml, index.json.minisig) and the owner signs
+ * offline with the registry's SLH-DSA key (index.json.slhdsa). Both are
+ * checked before anything is published (scripts/verify-registry.sh), and again
+ * by Oxitune, which also refuses an archive whose SHA-256 differs from the
+ * signed index.
  *
  *   BASE_URL=https://<owner>.github.io/oxitune-plugins bun scripts/build-index.ts
  */
@@ -53,6 +57,17 @@ export function checkManifest(m: Manifest, dirName: string): string[] {
   for (const s of m.styles ?? []) if (!FILE.test(s) || !s.endsWith('.css')) problems.push(`style ${s} must be a .css file`);
   if ((m.styles ?? []).length > 0 && !(m.permissions ?? []).includes('ui')) problems.push('styles need the ui permission');
   return problems;
+}
+
+/** How long a published index stays valid. */
+export const VALID_DAYS = 180;
+
+/** `sequence` is the build time, so it grows without keeping a counter; the
+ * publish step refuses one that isn't above the published index. Oxitune 0.4.x
+ * ignores both fields. */
+export function freshness(nowMs: number): { sequence: number; expires: number } {
+  const now = Math.floor(nowMs / 1000);
+  return { sequence: now, expires: now + VALID_DAYS * 86400 };
 }
 
 /** Files that go into the archive: everything but tests and dotfiles. */
@@ -107,7 +122,7 @@ if (import.meta.main) {
     console.log(`${archive}  ${sha256}`);
   }
   if (failed) process.exit(1);
-  const index = { format: 1, name: process.env.REGISTRY_NAME ?? 'Oxitune plugins', plugins: entries };
+  const index = { format: 1, name: process.env.REGISTRY_NAME ?? 'Oxitune plugins', ...freshness(Date.now()), plugins: entries };
   writeFileSync(join(dist, 'index.json'), JSON.stringify(index, null, 2) + '\n');
-  console.log(`dist/index.json: ${entries.length} plugins`);
+  console.log(`dist/index.json: ${entries.length} plugins, sequence ${index.sequence}`);
 }

@@ -58,7 +58,8 @@ its own address and key.
 3. Run `bun test && bun scripts/build-index.ts` locally.
 4. Open a pull request. It is reviewed like code that runs inside every user's YouTube Music
    session, because it does.
-5. To publish, bump `version` in the manifest and push a tag such as `v2026.10.20`.
+5. To publish, bump `version` in the manifest, push a tag such as `v2026.10.20`, then follow
+   [Publishing](#publishing).
 
 The full API (lifecycle, permissions, the `oxitune` object, settings and storage) is in Oxitune's
 [`docs/PLUGIN_API.md`](https://github.com/7moons/Oxitune/blob/main/docs/PLUGIN_API.md). To try a
@@ -70,7 +71,9 @@ plugins/<id>/main.js           its code (the manifest's "entry")
 plugins/<id>/*.css             optional styles (the manifest's "styles")
 plugins/<id>/*.test.ts         tests, never packed
 scripts/build-index.ts         builds dist/: archives and index.json
-.github/workflows/release.yml  on a tag: build, sign, publish to Pages
+.github/workflows/release.yml  on a tag: build, minisign, draft release
+.github/workflows/publish.yml  on publishing the draft: verify, deploy to Pages
+scripts/verify-registry.sh     what must hold before publishing
 ```
 
 The folder name must be the plugin's `id`.
@@ -112,9 +115,33 @@ The folder name must be the plugin's `id`.
 
 `index.json` (`format: 1`) lists every plugin's `id`, `name`, `version`, `apiVersion`,
 `description`, `author`, `permissions`, the `url` of its `.tar.gz` and the archive's `sha256`.
-`index.json.minisig` signs the whole index, so the checksums, and through them every archive, are
-covered by the registry key. Oxitune also checks that each archive's manifest matches its index
+`index.json.minisig` (Ed25519) and `index.json.slhdsa` (SLH-DSA-SHA2-256s) each sign the whole
+index, so the checksums, and through them every archive, are covered. `sequence` (the build time)
+stops an older index from being accepted again, and `expires` (180 days) stops one from being served
+forever. Oxitune 0.5.0 requires both signatures and both fields for this registry; 0.4.x checks only
+minisign and ignores the rest. Oxitune also checks that each archive's manifest matches its index
 entry (id, version, permissions) before installing it.
+
+### Publishing
+
+1. Push the tag (or run **Release** by hand). CI makes a draft release with the archives,
+   `index.json` and `index.json.minisig`.
+2. `gh release download <tag> --dir dist`
+3. On the offline machine that holds `OFFICIAL_PQ_KEY.pem`, with `pq-sign.sh` from Oxitune
+   (see its `docs/updates.md`): `bash pq-sign.sh registry OFFICIAL_PQ_KEY.pem dist/index.json`
+4. `gh release upload <tag> dist/index.json.slhdsa`, then publish the draft. **Publish** verifies
+   both signatures, every archive, that `sequence` went up and that more than 30 days are left, and
+   only then deploys. By hand: `gh workflow run publish.yml -f tag=<tag>`.
+
+**Renewing:** the index expires after 180 days even if no plugin changed. The weekly **Expiry**
+workflow fails when under 30 days are left: run **Release** by hand and do steps 2 to 4.
+
+**Withdrawing:** an older release can't be published again (its `sequence` is lower, and Oxitune
+would refuse it). Revert the change, raise the affected plugin's `version`, and publish that.
+
+**Before the first publish:** generate the registry's SLH-DSA key offline and commit only its public
+line as `registry.pub`. Without that file nothing is published. The same line goes into Oxitune's
+`OFFICIAL_PQ_KEYS`.
 
 The registry key is its own minisign pair, separate from Oxitune's updater key. The public half is
 `minisign.pub` and is built into Oxitune (`src-tauri/src/plugins/registry.rs`, `OFFICIAL_KEY`), so
@@ -130,7 +157,11 @@ Once, when creating the repository:
   it.
 - Enable GitHub Pages with "GitHub Actions" as the source.
 
-A lost or leaked secret key: generate a new pair (`minisign -G -p minisign.pub -s registry.key`),
+The SLH-DSA key never goes into this repository or into GitHub secrets. Rotation: add the new line
+to `registry.pub` and to Oxitune's `OFFICIAL_PQ_KEYS`, keep signing with the old key until most
+installs have updated, then switch and remove the old line.
+
+A lost or leaked minisign secret key: generate a new pair (`minisign -G -p minisign.pub -s registry.key`),
 release Oxitune with the new `OFFICIAL_KEY`, then re-sign the registry with it.
 
 </details>
