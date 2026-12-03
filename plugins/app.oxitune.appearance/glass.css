@@ -188,6 +188,21 @@ html[data-oxa-look="glass"] ytmusic-player-bar #play-pause-button:hover {
   transform: scale(1.06);
 }
 
+/* The newer bar: the same frosted look and accent play button. */
+html[data-oxa-look="glass"] ytmusic-miniplayer {
+  --oxa-cover: 48px;
+  --oxa-line: var(--oxa-accent);
+  background: var(--oxa-glass) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  border-top: 1px solid var(--oxa-hairline) !important;
+}
+html[data-oxa-look="glass"] ytmusic-miniplayer .ytmusicPlayerControlsPlayPauseButton button {
+  background-color: var(--oxa-accent) !important;
+  color: var(--oxa-ink) !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--oxa-accent) 35%, transparent);
+}
+
 /* Floating: a pill above the bottom edge, at most 1240px wide. */
 html[data-oxa-floating="true"] ytmusic-player-bar {
   bottom: 14px !important;
@@ -196,6 +211,20 @@ html[data-oxa-floating="true"] ytmusic-player-bar {
   border: 1px solid var(--oxa-hairline) !important;
   border-radius: calc(var(--oxa-radius) + 10px) !important;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+html[data-oxa-floating="true"] ytmusic-miniplayer {
+  bottom: 14px !important;
+  left: max(14px, calc(50vw - 620px)) !important;
+  width: min(1240px, calc(100vw - 28px)) !important;
+  border: 1px solid var(--oxa-hairline) !important;
+  border-radius: calc(var(--oxa-radius) + 10px) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+/* The progress line sits on the bar's top edge; on the pill it runs inside,
+   clear of the rounded corners. */
+html[data-oxa-floating="true"] ytmusic-miniplayer .ytMusicMiniPlayerProgressBarWrapper {
+  transform: none !important;
+  padding: 0 calc(var(--oxa-radius) + 10px) !important;
 }
 /* YouTube Music ends the now-playing page where its full-width bar starts
    (bottom: 72px); with the bar floating, that left an empty band around

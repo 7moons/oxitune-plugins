@@ -36,6 +36,7 @@ html[data-oxa-look="panels"] {
 html[data-oxa-look="panels"] ytmusic-nav-bar,
 html[data-oxa-look="panels"] ytmusic-app-layout #nav-bar-background,
 html[data-oxa-look="panels"] ytmusic-player-bar,
+html[data-oxa-look="panels"] ytmusic-miniplayer,
 html[data-oxa-look="panels"] ytmusic-app-layout #player-bar-background {
   background: #000 !important;
   backdrop-filter: none !important;
@@ -231,6 +232,21 @@ html[data-oxa-look="panels"] ytmusic-player-bar #play-pause-button {
 }
 html[data-oxa-look="panels"] ytmusic-player-bar #play-pause-button:hover {
   transform: scale(1.06);
+}
+
+/* The newer bar: white progress that turns green on hover, a white round play
+   button. Its flat black comes with the rules for both bars above. */
+html[data-oxa-look="panels"] ytmusic-miniplayer {
+  --oxa-cover: 56px;
+  --oxa-line: #fff;
+  box-shadow: 0 calc(-1 * var(--oxa-gap)) 0 #000 !important;
+}
+html[data-oxa-look="panels"] ytmusic-miniplayer:hover {
+  --oxa-line: var(--oxa-go);
+}
+html[data-oxa-look="panels"] ytmusic-miniplayer .ytmusicPlayerControlsPlayPauseButton button {
+  background-color: #fff !important;
+  color: #000 !important;
 }
 
 /* Now playing: a panel of its own with the cover's color at the top. The

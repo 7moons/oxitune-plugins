@@ -252,3 +252,14 @@ describe('Appearance: stylesheets', () => {
     expect(looks).toEqual(['glass', 'panels']);
   });
 });
+
+describe('player bar', () => {
+  // YouTube Music ships two bars and picks one per visitor.
+  test.each(['glass', 'panels'])('the %s look styles both of them', (look) => {
+    const css = readFileSync(join(import.meta.dir, `${look}.css`), 'utf8');
+    for (const bar of ['ytmusic-player-bar', 'ytmusic-miniplayer']) {
+      expect(css).toContain(`html[data-oxa-look="${look}"] ${bar}`);
+    }
+    expect(css).toContain('ytmusicPlayerControlsPlayPauseButton button');
+  });
+});
