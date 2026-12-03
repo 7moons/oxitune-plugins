@@ -1,7 +1,7 @@
 {
   "id": "app.oxitune.appearance",
   "name": "Alternative appearance",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "description": "Two new looks for YouTube Music: translucent glass over the blurred cover art with a floating player bar, or rounded panels on black.",
   "author": "Oxitune",

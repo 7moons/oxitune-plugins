@@ -300,6 +300,49 @@ html[data-oxa-look] ytmusic-player-bar img.image {
   border-radius: calc(var(--oxa-radius) * 0.6) !important;
 }
 
+/* The newer player bar (ytmusic-miniplayer), which some visitors get instead
+   of ytmusic-player-bar. Its own layout (song, transport, time and actions)
+   is kept; the looks restyle it: the cover square, the type, the colors. */
+html[data-oxa-look] ytmusic-miniplayer .ytmusicTrackInfoThumbnailWrapper {
+  width: var(--oxa-cover) !important;
+  height: var(--oxa-cover) !important;
+  aspect-ratio: 1 !important;
+  flex: 0 0 var(--oxa-cover) !important;
+}
+html[data-oxa-look] ytmusic-miniplayer img.ytmusicTrackInfoThumbnail {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: calc(var(--oxa-radius) * 0.6) !important;
+}
+html[data-oxa-look] ytmusic-miniplayer .ytmusicTrackInfoTitle {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+html[data-oxa-look] ytmusic-miniplayer .ytmusicTrackInfoByline {
+  font-size: 12px !important;
+  color: var(--oxa-muted) !important;
+}
+html[data-oxa-look] ytmusic-miniplayer .ytMusicMiniPlayerTimeInfo {
+  font-variant-numeric: tabular-nums;
+  color: var(--oxa-muted) !important;
+}
+html[data-oxa-look] ytmusic-miniplayer .ytmusicPlayerControlsPlayPauseButton button {
+  transition: transform 0.15s ease;
+}
+html[data-oxa-look] ytmusic-miniplayer .ytmusicPlayerControlsPlayPauseButton button:hover {
+  transform: scale(1.06);
+}
+/* The played part of the line and its knob. YouTube Music draws the line with
+   a gradient built from these two properties. */
+html[data-oxa-look] ytmusic-miniplayer .ytMusicMiniPlayerProgressBar {
+  --yt-sys-color-baseline--static-brand-red: var(--oxa-line) !important;
+  --yt-sys-color-baseline--static-magenta: var(--oxa-line) !important;
+}
+html[data-oxa-look] ytmusic-miniplayer .ytMusicMiniPlayerProgressBar::-webkit-slider-thumb {
+  background-color: var(--oxa-line) !important;
+}
+
 /* List rows and queue rows. */
 html[data-oxa-look] ytmusic-responsive-list-item-renderer,
 html[data-oxa-look] ytmusic-player-queue-item {
