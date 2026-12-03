@@ -9,7 +9,8 @@ on:
   push:
     tags: ['v*']
   # Also by hand (Actions → Release → Run workflow): a new draft of the current
-  # code, e.g. to renew an index before it expires.
+  # code, e.g. to renew an index before it expires. Its tag is `index-…`, not
+  # `v…`: publishing the draft creates the tag, which must not start this again.
   workflow_dispatch:
 
 permissions: {}
@@ -54,6 +55,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"; fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="index-$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"; fi
           gh release create "$tag" --draft --target "$GITHUB_SHA" --title "$tag" \
             --notes "Unpublished until index.json.slhdsa is added (README.md, Publishing)." dist/*
